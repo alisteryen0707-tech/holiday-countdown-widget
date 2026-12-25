@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>節日倒數小工具 | Holiday Countdown Widget</title>
+  <style>
+    :root {
+      --bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      --card-bg: rgba(30, 41, 59, 0.72);
+      --card-border: rgba(255, 255, 255, 0.12);
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --tw-badge: #ef4444;
+      --west-badge: #8b5cf6;
+      --holiday-tag: rgba(16, 185, 129, 0.2);
+      --holiday-text: #34d399;
+      --input-bg: rgba(15, 23, 42, 0.65);
+    }
+
+    [data-theme="glass"] {
+      --bg: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #fef3c7 100%);
+      --card-bg: rgba(255, 255, 255, 0.78);
+      --card-border: rgba(15, 23, 42, 0.08);
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --accent: #0284c7;
+      --accent-glow: rgba(2, 132, 199, 0.18);
+      --holiday-tag: rgba(5, 150, 105, 0.14);
+      --holiday-text: #047857;
+      --input-bg: rgba(255, 255, 255, 0.9);
+    }
+
+    [data-theme="festive"] {
+      --bg: linear-gradient(135deg, #2a080c 0%, #450a0a 50%, #1c1917 100%);
+      --card-bg: rgba(69, 10, 10, 0.65);
+      --card-border: rgba(251, 191, 36, 0.22);
+      --text-main: #fef3c7;
+      --text-sub: #fcd34d;
+      --accent: #f59e0b;
+      --accent-glow: rgba(245, 158, 11, 0.28);
+      --holiday-tag: rgba(245, 158, 11, 0.2);
+      --holiday-text: #fbbf24;
+      --input-bg: rgba(28, 25, 23, 0.75);
+    }
+
+    [data-theme="cyber"] {
+      --bg: linear-gradient(135deg, #090d16 0%, #13092b 100%);
+      --card-bg: rgba(19, 9, 43, 0.75);
+      --card-border: rgba(236, 72, 153, 0.35);
+      --text-main: #fdf4ff;
+      --text-sub: #c084fc;
+      --accent: #f43f5e;
+      --accent-glow: rgba(244, 63, 94, 0.35);
+      --holiday-tag: rgba(6, 182, 212, 0.2);
+      --holiday-text: #22d3ee;
+      --input-bg: rgba(9, 13, 22, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 16px;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      transition: max-width 0.3s ease;
+    }
+
+    body.widget-mode {
+      padding: 10px;
+    }
+
+    body.widget-mode .container {
+      max-width: 420px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .title-group h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-group .clock {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    button, select {
+      background: var(--card-bg);
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: all 0.2s ease;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Hero Spotlight Card */
+    .hero-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      top: -40%;
+      right: -15%;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.75rem;
+      color: var(--text-sub);
+    }
+
+    .hero-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .hero-sub {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+    }
+
+    .hero-countdown {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      margin: 10px 0;
+    }
+
+    .days-big {
+      font-size: 2.8rem;
+      font-weight: 900;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .days-unit {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .live-timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 8px;
+    }
+
+    /* Filter & Search Bar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 150px;
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    .search-box:focus {
+      border-color: var(--accent);
+    }
+
+    /* Holiday List Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 10px;
+    }
+
+    body.widget-mode .grid {
+      grid-template-columns: 1fr;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 13px 15px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .card.pinned {
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: #fff;
+    }
+
+    .badge.tw { background: var(--tw-badge); }
+    .badge.west { background: var(--west-badge); }
+    .badge.custom { background: #0ea5e9; }
+    .badge.off {
+      background: var(--holiday-tag);
+      color: var(--holiday-text);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      padding: 3px 6px;
+      font-size: 0.75rem;
+      border-radius: 7px;
+      background: transparent;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .card-sub {
+      font-size: 0.76rem;
+      color: var(--text-sub);
+      margin-top: 1px;
+    }
+
+    .card-desc {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      margin: 6px 0 10px;
+      line-height: 1.4;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-top: 1px solid var(--card-border);
+      padding-top: 8px;
+      font-size: 0.76rem;
+    }
+
+    .card-date {
+      color: var(--text-sub);
+    }
+
+    .card-days {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .modal h2 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid #334155;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>🗓️ <span id="appTitle">節日倒數小工具</span></h1>
+        <div class="clock" id="liveClock">--</div>
+      </div>
+      <div class="controls">
+        <button id="langBtn" title="Switch Language">繁中 | EN</button>
+        <button id="bilingualBtn" title="Show Secondary Language">雙語副標</button>
+        <button id="widgetModeBtn" title="Toggle Compact Widget Mode">小工具模式</button>
+        <select id="themeSelect" aria-label="Theme">
+          <option value="midnight">🌙 深邃午夜</option>
+          <option value="glass">❄️ 極簡毛玻璃</option>
+          <option value="festive">🧧 暖冬節慶</option>
+          <option value="cyber">⚡ 賽博霓虹</option>
+        </select>
+        <button id="addBtn" class="active">+ 自訂節日</button>
+      </div>
+    </header>
+
+    <!-- Spotlight Card -->
+    <section class="hero-card" id="heroCard">
+      <div class="hero-top">
+        <span id="heroLabel">🎯 焦點倒數 NEXT SPOTLIGHT</span>
+        <span id="heroBadgeGroup"></span>
+      </div>
+      <div class="hero-title" id="heroTitle">--</div>
+      <div class="hero-sub" id="heroSub"></div>
+      <div class="hero-countdown">
+        <div>
+          <span class="days-big" id="heroDays">0</span>
+          <span class="days-unit" id="heroDaysUnit">天</span>
+        </div>
+        <div class="live-timer" id="heroTimer">00:00:00</div>
+      </div>
+      <div class="hero-meta">
+        <span id="heroDate">--</span>
+        <span>•</span>
+        <span id="heroNote">--</span>
+      </div>
+    </section>
+
+    <!-- Filter & Search -->
+    <div class="toolbar">
+      <div class="filter-tabs" id="filterTabs">
+        <button data-filter="all" class="active">全部 All</button>
+        <button data-filter="tw">🇹🇼 台灣放假</button>
+        <button data-filter="west">🎄 西方節日</button>
+        <button data-filter="custom">⭐ 自訂</button>
+      </div>
+      <input type="text" class="search-box" id="searchInput" placeholder="搜尋節日名稱或日期..." />
+    </div>
+
+    <!-- Holiday Grid -->
+    <main class="grid" id="holidayGrid"></main>
+  </div>
+
+  <!-- Custom Holiday Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2 id="modalTitle">新增自訂倒數節日</h2>
+      <div class="form-group">
+        <label id="lblNameZh">中文名稱 (Title ZH)</label>
+        <input type="text" id="inputZh" placeholder="例如：日本東京旅行" />
+      </div>
+      <div class="form-group">
+        <label id="lblNameEn">英文名稱 (Title EN - 選填)</label>
+        <input type="text" id="inputEn" placeholder="e.g., Tokyo Trip" />
+      </div>
+      <div class="form-group">
+        <label id="lblDate">日期 (Date)</label>
+        <input type="date" id="inputDate" />
+      </div>
+      <div class="form-group">
+        <label id="lblNote">備註 / 放假資訊 (Note - 選填)</label>
+        <input type="text" id="inputNote" placeholder="例如：請假 2 天" />
+      </div>
+      <div class="modal-actions">
+        <button id="cancelModal">取消</button>
+        <button id="saveModal" class="active">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 完整台灣國定假日（含最新修法：小年夜、勞動節、教師節、光復節、行憲紀念日）與西方節日資料庫
+    const BASE_HOLIDAYS = [
+      { id: "xmas-eve-2026", date: "2026-12-24", types: ["west"], isOff: false, zh: "平安夜", en: "Christmas Eve", tagZh: "西方節日", tagEn: "Western", noteZh: "聖誕節前夕慶祝與交換禮物夜", noteEn: "Night before Christmas Day" },
+      { id: "xmas-const-2026", date: "2026-12-25", types: ["tw", "west"], isOff: true, zh: "行憲紀念日 / 聖誕節", en: "Constitution Day & Christmas", tagZh: "🇹🇼 國定放假 1 天", tagEn: "🇹🇼 Public Holiday", noteZh: "台灣國定假日放假 1 天，同日為西方聖誕節", noteEn: "Taiwan national holiday & Christmas Day" },
+      { id: "nye-2026", date: "2026-12-31", types: ["west"], isOff: false, zh: "跨年夜", en: "New Year's Eve", tagZh: "跨年活動", tagEn: "Celebration", noteZh: "2026 年最後一天與跨年煙火晚會", noteEn: "Final day of 2026 & countdown" },
+      { id: "nyd-2027", date: "2027-01-01", types: ["tw", "west"], isOff: true, zh: "中華民國開國紀念日 / 元旦", en: "Founding Day / New Year's Day", tagZh: "🇹🇼 連休 3 天 (1/1–1/3)", tagEn: "🇹🇼 3-Day Weekend", noteZh: "2027 新年首日，週五放假接週末連休 3 天", noteEn: "First day of 2027, 3-day holiday weekend" },
+      { id: "lny-2027", date: "2027-02-05", types: ["tw"], isOff: true, zh: "農曆春節連假（小年夜起）", en: "Lunar New Year Holiday", tagZh: "🇹🇼 連休 7 天 (2/5–2/11)", tagEn: "🇹🇼 7-Day Holiday", noteZh: "小年夜 (2/5) 至初五 (2/11) 連休 7 天，請 2/12 可休 10 天", noteEn: "Lunar New Year's Eve Eve through Day 5 (Feb 5–11)" },
+      { id: "valentine-2027", date: "2027-02-14", types: ["west"], isOff: false, zh: "西洋情人節", en: "Valentine's Day", tagZh: "西方節日", tagEn: "Western", noteZh: "浪漫約會與表達愛意的節日", noteEn: "Day of romance and affection" },
+      { id: "228-2027", date: "2027-02-28", types: ["tw"], isOff: true, zh: "和平紀念日", en: "Peace Memorial Day", tagZh: "🇹🇼 連休 3 天 (2/27–3/1)", tagEn: "🇹🇼 3-Day Weekend", noteZh: "2/28 適逢週日，3/1（週一）補假 1 天", noteEn: "Observed Monday Mar 1, 3-day long weekend" },
+      { id: "stpatrick-2027", date: "2027-03-17", types: ["west"], isOff: false, zh: "聖派翠克節", en: "St. Patrick's Day", tagZh: "西方文化節日", tagEn: "Western", noteZh: "愛爾蘭傳統文化節日，代表色為綠色", noteEn: "Irish cultural celebration" },
+      { id: "easter-2027", date: "2027-03-28", types: ["west"], isOff: false, zh: "復活節", en: "Easter Sunday", tagZh: "西方節日", tagEn: "Western", noteZh: "春季象徵重生與彩蛋的西方重要節日", noteEn: "Christian & spring celebration" },
+      { id: "tomb-2027", date: "2027-04-04", types: ["tw"], isOff: true, zh: "兒童節及民族掃墓節（清明連假）", en: "Children's & Tomb Sweeping Day", tagZh: "🇹🇼 連休 4 天 (4/3–4/6)", tagEn: "🇹🇼 4-Day Holiday", noteZh: "4/4 適逢週日、4/5 清明節，4/6（週二）補假連休 4 天", noteEn: "4-day spring holiday weekend (Apr 3–6)" },
+      { id: "labor-2027", date: "2027-05-01", types: ["tw"], isOff: true, zh: "勞動節", en: "Labor Day", tagZh: "🇹🇼 全國放假 3 天 (4/30–5/2)", tagEn: "🇹🇼 3-Day Weekend", noteZh: "全國統一放假！5/1 適逢週六，4/30（週五）補假", noteEn: "Nationwide holiday in Taiwan, observed Fri Apr 30" },
+      { id: "mothers-2027", date: "2027-05-09", types: ["west", "tw"], isOff: false, zh: "母親節", en: "Mother's Day", tagZh: "溫馨節日", tagEn: "Family", noteZh: "五月第二個星期日，感謝母親辛勞", noteEn: "Second Sunday of May" },
+      { id: "dragon-2027", date: "2027-06-09", types: ["tw"], isOff: true, zh: "端午節", en: "Dragon Boat Festival", tagZh: "🇹🇼 國定放假 1 天", tagEn: "🇹🇼 Public Holiday", noteZh: "農曆五月初五，週三放假 1 天（請 2 休 5 攻略）", noteEn: "5th day of 5th lunar month, mid-week holiday" },
+      { id: "midautumn-2027", date: "2027-09-15", types: ["tw"], isOff: true, zh: "中秋節", en: "Mid-Autumn Festival", tagZh: "🇹🇼 國定放假 1 天", tagEn: "🇹🇼 Public Holiday", noteZh: "農曆八月十五賞月烤肉，週三放假 1 天", noteEn: "15th day of 8th lunar month, Moon Festival" },
+      { id: "teachers-2027", date: "2027-09-28", types: ["tw"], isOff: true, zh: "孔子誕辰紀念日（教師節）", en: "Confucius' Birthday / Teachers' Day", tagZh: "🇹🇼 國定放假 1 天", tagEn: "🇹🇼 Public Holiday", noteZh: "台灣國定假日放假 1 天，週二（請 9/27 可連休 4 天）", noteEn: "Taiwan national holiday on Tuesday" },
+      { id: "national-2027", date: "2027-10-10", types: ["tw"], isOff: true, zh: "國慶日", en: "National Day (Double Tenth)", tagZh: "🇹🇼 連休 3 天 (10/9–10/11)", tagEn: "🇹🇼 3-Day Weekend", noteZh: "10/10 適逢週日，10/11（週一）補假連休 3 天", noteEn: "Observed Monday Oct 11, 3-day holiday" },
+      { id: "retrocession-2027", date: "2027-10-25", types: ["tw"], isOff: true, zh: "臺灣光復暨金門古寧頭大捷紀念日", en: "Taiwan Retrocession Day", tagZh: "🇹🇼 連休 3 天 (10/23–10/25)", tagEn: "🇹🇼 3-Day Weekend", noteZh: "週一國定假日，接週末形成 3 天連假", noteEn: "Monday national holiday, 3-day weekend" },
+      { id: "halloween-2027", date: "2027-10-31", types: ["west"], isOff: false, zh: "萬聖節", en: "Halloween", tagZh: "西方節日", tagEn: "Western", noteZh: "變裝派對與不給糖就搗蛋", noteEn: "Costumes & trick-or-treating" },
+      { id: "thanksgiving-2027", date: "2027-11-25", types: ["west"], isOff: false, zh: "感恩節", en: "Thanksgiving Day", tagZh: "西方節日", tagEn: "Western", noteZh: "十一月第四個星期四，火雞大餐與感恩聚會", noteEn: "Fourth Thursday of November" },
+      { id: "blackfriday-2027", date: "2027-11-26", types: ["west"], isOff: false, zh: "黑色星期五購物節", en: "Black Friday", tagZh: "購物盛典", tagEn: "Shopping", noteZh: "感恩節隔天年度最大折扣季起跑", noteEn: "Major annual shopping deals" },
+      { id: "xmas-const-2027", date: "2027-12-25", types: ["tw", "west"], isOff: true, zh: "行憲紀念日 / 聖誕節", en: "Constitution Day & Christmas", tagZh: "🇹🇼 連休 3 天 (12/25–12/27)", tagEn: "🇹🇼 3-Day Weekend", noteZh: "12/25 適逢週六，12/24（週五）補假連休 3 天", noteEn: "Observed Friday Dec 24, 3-day holiday weekend" }
+    ];
+
+    const I18N = {
+      zh: {
+        appTitle: "節日倒數小工具",
+        bilingualBtn: "雙語副標",
+        widgetModeBtn: "小工具模式",
+        addBtn: "+ 自訂節日",
+        heroLabel: "🎯 焦點倒數 NEXT SPOTLIGHT",
+        daysUnit: "天",
+        today: "就是今天！🎉",
+        all: "全部 All",
+        tw: "🇹🇼 台灣放假",
+        west: "🎄 西方節日",
+        custom: "⭐ 自訂",
+        searchPlaceholder: "搜尋節日名稱或日期...",
+        modalTitle: "新增自訂倒數節日",
+        lblNameZh: "中文名稱 (Title ZH)",
+        lblNameEn: "英文名稱 (Title EN - 選填)",
+        lblDate: "日期 (Date)",
+        lblNote: "備註 / 放假資訊 (Note - 選填)",
+        cancel: "取消",
+        save: "儲存",
+        pinTip: "釘選為焦點倒數",
+        delTip: "刪除自訂節日",
+        customTag: "⭐ 自訂倒數",
+        themes: {
+          midnight: "🌙 深邃午夜",
+          glass: "❄️ 極簡毛玻璃",
+          festive: "🧧 暖冬節慶",
+          cyber: "⚡ 賽博霓虹"
+        }
+      },
+      en: {
+        appTitle: "Holiday Countdown",
+        bilingualBtn: "Bilingual",
+        widgetModeBtn: "Widget Mode",
+        addBtn: "+ Custom",
+        heroLabel: "🎯 NEXT SPOTLIGHT",
+        daysUnit: "DAYS",
+        today: "TODAY! 🎉",
+        all: "All",
+        tw: "🇹🇼 TW Holidays",
+        west: "🎄 Western",
+        custom: "⭐ Custom",
+        searchPlaceholder: "Search holiday or date...",
+        modalTitle: "Add Custom Countdown",
+        lblNameZh: "Chinese Name (Optional)",
+        lblNameEn: "English Name",
+        lblDate: "Date",
+        lblNote: "Note (Optional)",
+        cancel: "Cancel",
+        save: "Save",
+        pinTip: "Pin to Spotlight",
+        delTip: "Delete Custom Event",
+        customTag: "⭐ Custom Event",
+        themes: {
+          midnight: "🌙 Midnight",
+          glass: "❄️ Frosted Glass",
+          festive: "🧧 Warm Festive",
+          cyber: "⚡ Cyber Neon"
+        }
+      }
+    };
+
+    // State Management
+    let state = {
+      lang: localStorage.getItem("hc_lang") || "zh",
+      bilingual: localStorage.getItem("hc_bilingual") !== "false",
+      widgetMode: localStorage.getItem("hc_widget") === "true",
+      theme: localStorage.getItem("hc_theme") || "midnight",
+      filter: "all",
+      search: "",
+      pinnedId: localStorage.getItem("hc_pinned") || null,
+      customHolidays: JSON.parse(localStorage.getItem("hc_custom") || "[]")
+    };
+
+    function getAllHolidays() {
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const combined = [...BASE_HOLIDAYS, ...state.customHolidays];
+
+      return combined
+        .map(item => {
+          const [y, m, d] = item.date.split("-").map(Number);
+          const targetDate = new Date(y, m - 1, d);
+          const diffMs = targetDate - todayStart;
+          const daysLeft = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+          return { ...item, targetDate, daysLeft };
+        })
+        .filter(item => item.daysLeft >= 0)
+        .sort((a, b) => a.daysLeft - b.daysLeft);
+    }
+
+    function formatDateDisplay(dateObj, lang) {
+      if (lang === "zh") {
+        const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+        return `${dateObj.getFullYear()} 年 ${dateObj.getMonth() + 1} 月 ${dateObj.getDate()} 日（週${weekdays[dateObj.getDay()]}）`;
+      }
+      return dateObj.toLocaleDateString("en-US", {
+        weekday: "short",
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      });
+    }
+
+    function applyThemeAndModes() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("themeSelect").value = state.theme;
+      document.body.classList.toggle("widget-mode", state.widgetMode);
+      document.getElementById("widgetModeBtn").classList.toggle("active", state.widgetMode);
+      document.getElementById("bilingualBtn").classList.toggle("active", state.bilingual);
+    }
+
+    function updateTexts() {
+      const t = I18N[state.lang];
+      document.getElementById("appTitle").textContent = t.appTitle;
+      document.getElementById("bilingualBtn").textContent = t.bilingualBtn;
+      document.getElementById("widgetModeBtn").textContent = t.widgetModeBtn;
+      document.getElementById("addBtn").textContent = t.addBtn;
+      document.getElementById("heroLabel").textContent = t.heroLabel;
+      document.getElementById("searchInput").placeholder = t.searchPlaceholder;
+      document.getElementById("modalTitle").textContent = t.modalTitle;
+      document.getElementById("lblNameZh").textContent = t.lblNameZh;
+      document.getElementById("lblNameEn").textContent = t.lblNameEn;
+      document.getElementById("lblDate").textContent = t.lblDate;
+      document.getElementById("lblNote").textContent = t.lblNote;
+      document.getElementById("cancelModal").textContent = t.cancel;
+      document.getElementById("saveModal").textContent = t.save;
+
+      const themeOpts = document.getElementById("themeSelect").options;
+      themeOpts[0].textContent = t.themes.midnight;
+      themeOpts[1].textContent = t.themes.glass;
+      themeOpts[2].textContent = t.themes.festive;
+      themeOpts[3].textContent = t.themes.cyber;
+
+      const tabBtns = document.querySelectorAll("#filterTabs button");
+      tabBtns.forEach(btn => {
+        const key = btn.getAttribute("data-filter");
+        btn.textContent = t[key];
+      });
+    }
+
+    function render() {
+      const t = I18N[state.lang];
+      const all = getAllHolidays();
+
+      // Determine Spotlight Holiday
+      let spotlight = all.find(h => h.id === state.pinnedId) || all[0];
+      if (spotlight) {
+        const mainTitle = state.lang === "zh" ? (spotlight.zh || spotlight.en) : (spotlight.en || spotlight.zh);
+        const subTitle = state.lang === "zh" ? spotlight.en : spotlight.zh;
+        document.getElementById("heroTitle").textContent = mainTitle;
+        const heroSubEl = document.getElementById("heroSub");
+        if (state.bilingual && subTitle && subTitle !== mainTitle) {
+          heroSubEl.textContent = subTitle;
+          heroSubEl.classList.remove("hidden");
+        } else {
+          heroSubEl.classList.add("hidden");
+        }
+
+        if (spotlight.daysLeft === 0) {
+          document.getElementById("heroDays").textContent = t.today;
+          document.getElementById("heroDaysUnit").textContent = "";
+        } else {
+          document.getElementById("heroDays").textContent = spotlight.daysLeft;
+          document.getElementById("heroDaysUnit").textContent = t.daysUnit;
+        }
+
+        document.getElementById("heroDate").textContent = formatDateDisplay(spotlight.targetDate, state.lang);
+        document.getElementById("heroNote").textContent = state.lang === "zh" ? (spotlight.noteZh || spotlight.noteEn || "") : (spotlight.noteEn || spotlight.noteZh || "");
+
+        const badgeWrap = document.getElementById("heroBadgeGroup");
+        badgeWrap.innerHTML = "";
+        if (spotlight.types.includes("tw")) badgeWrap.innerHTML += `<span class="badge tw">TW</span> `;
+        if (spotlight.types.includes("west")) badgeWrap.innerHTML += `<span class="badge west">WEST</span> `;
+        if (spotlight.isOff) {
+          badgeWrap.innerHTML += `<span class="badge off">${state.lang === "zh" ? spotlight.tagZh : spotlight.tagEn}</span>`;
+        }
+      }
+
+      // Filter list
+      const kw = state.search.trim().toLowerCase();
+      const filtered = all.filter(item => {
+        const matchTab =
+          state.filter === "all" ||
+          (state.filter === "tw" && item.types.includes("tw") && item.isOff) ||
+          (state.filter === "west" && item.types.includes("west")) ||
+          (state.filter === "custom" && item.types.includes("custom"));
+
+        const matchSearch =
+          !kw ||
+          (item.zh && item.zh.toLowerCase().includes(kw)) ||
+          (item.en && item.en.toLowerCase().includes(kw)) ||
+          item.date.includes(kw);
+
+        return matchTab && matchSearch;
+      });
+
+      const grid = document.getElementById("holidayGrid");
+      grid.innerHTML = "";
+
+      filtered.forEach(item => {
+        const isPinned = spotlight && item.id === spotlight.id;
+        const primary = state.lang === "zh" ? (item.zh || item.en) : (item.en || item.zh);
+        const secondary = state.lang === "zh" ? item.en : item.zh;
+        const desc = state.lang === "zh" ? (item.noteZh || item.noteEn || "") : (item.noteEn || item.noteZh || "");
+        const tagText = item.types.includes("custom")
+          ? t.customTag
+          : (state.lang === "zh" ? item.tagZh : item.tagEn);
+
+        const card = document.createElement("div");
+        card.className = `card ${isPinned ? "pinned" : ""}`;
+        card.innerHTML = `
+          <div>
+            <div class="card-header">
+              <div class="badges">
+                ${item.types.includes("tw") ? '<span class="badge tw">🇹🇼 TW</span>' : ""}
+                ${item.types.includes("west") ? '<span class="badge west">🎄 WEST</span>' : ""}
+                ${item.types.includes("custom") ? '<span class="badge custom">⭐ CUSTOM</span>' : ""}
+                ${tagText ? `<span class="badge off">${tagText}</span>` : ""}
+              </div>
+              <div class="card-actions">
+                <button class="icon-btn pin-btn" title="${t.pinTip}">${isPinned ? "📌" : "📍"}</button>
+                ${item.types.includes("custom") ? `<button class="icon-btn del-btn" title="${t.delTip}">🗑️</button>` : ""}
+              </div>
+            </div>
+            <div class="card-title">${primary}</div>
+            ${state.bilingual && secondary && secondary !== primary ? `<div class="card-sub">${secondary}</div>` : ""}
+            ${desc ? `<div class="card-desc">${desc}</div>` : ""}
+          </div>
+          <div class="card-footer">
+            <span class="card-date">${formatDateDisplay(item.targetDate, state.lang)}</span>
+            <span class="card-days">${item.daysLeft === 0 ? t.today : `${item.daysLeft} ${t.daysUnit}`}</span>
+          </div>
+        `;
+
+        card.querySelector(".pin-btn").addEventListener("click", () => {
+          state.pinnedId = item.id;
+          localStorage.setItem("hc_pinned", item.id);
+          render();
+        });
+
+        const delBtn = card.querySelector(".del-btn");
+        if (delBtn) {
+          delBtn.addEventListener("click", () => {
+            state.customHolidays = state.customHolidays.filter(c => c.id !== item.id);
+            localStorage.setItem("hc_custom", JSON.stringify(state.customHolidays));
+            if (state.pinnedId === item.id) {
+              state.pinnedId = null;
+              localStorage.removeItem("hc_pinned");
+            }
+            render();
+          });
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function tickClock() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleString(
+        state.lang === "zh" ? "zh-TW" : "en-US",
+        { hour12: false }
+      );
+
+      const all = getAllHolidays();
+      const spotlight = all.find(h => h.id === state.pinnedId) || all[0];
+      if (spotlight) {
+        const diff = spotlight.targetDate - now;
+        if (diff <= 0) {
+          document.getElementById("heroTimer").textContent = "00:00:00";
+        } else {
+          const hrs = Math.floor((diff / (1000 * 60 * 60)) % 24);
+          const mins = Math.floor((diff / (1000 * 60)) % 60);
+          const secs = Math.floor((diff / 1000) % 60);
+          document.getElementById("heroTimer").textContent =
+            `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+        }
+      }
+    }
+
+    // Event Listeners
+    document.getElementById("langBtn").addEventListener("click", () => {
+      state.lang = state.lang === "zh" ? "en" : "zh";
+      localStorage.setItem("hc_lang", state.lang);
+      updateTexts();
+      render();
+      tickClock();
+    });
+
+    document.getElementById("bilingualBtn").addEventListener("click", () => {
+      state.bilingual = !state.bilingual;
+      localStorage.setItem("hc_bilingual", state.bilingual);
+      applyThemeAndModes();
+      render();
+    });
+
+    document.getElementById("widgetModeBtn").addEventListener("click", () => {
+      state.widgetMode = !state.widgetMode;
+      localStorage.setItem("hc_widget", state.widgetMode);
+      applyThemeAndModes();
+    });
+
+    document.getElementById("themeSelect").addEventListener("change", (e) => {
+      state.theme = e.target.value;
+      localStorage.setItem("hc_theme", state.theme);
+      applyThemeAndModes();
+    });
+
+    document.querySelectorAll("#filterTabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#filterTabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.filter = btn.getAttribute("data-filter");
+        render();
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      render();
+    });
+
+    // Modal Logic
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    document.getElementById("addBtn").addEventListener("click", () => {
+      modalBackdrop.classList.add("open");
+    });
+    document.getElementById("cancelModal").addEventListener("click", () => {
+      modalBackdrop.classList.remove("open");
+    });
+    document.getElementById("saveModal").addEventListener("click", () => {
+      const zh = document.getElementById("inputZh").value.trim();
+      const en = document.getElementById("inputEn").value.trim();
+      const date = document.getElementById("inputDate").value;
+      const note = document.getElementById("inputNote").value.trim();
+      if ((!zh && !en) || !date) return;
+
+      const newItem = {
+        id: "custom-" + Date.now(),
+        date,
+        types: ["custom"],
+        isOff: false,
+        zh: zh || en,
+        en: en || zh,
+        noteZh: note,
+        noteEn: note
+      };
+      state.customHolidays.push(newItem);
+      localStorage.setItem("hc_custom", JSON.stringify(state.customHolidays));
+      document.getElementById("inputZh").value = "";
+      document.getElementById("inputEn").value = "";
+      document.getElementById("inputDate").value = "";
+      document.getElementById("inputNote").value = "";
+      modalBackdrop.classList.remove("open");
+      render();
+    });
+
+    // Init
+    applyThemeAndModes();
+    updateTexts();
+    render();
+    tickClock();
+    setInterval(tickClock, 1000);
+  </script>
+</body>
+</html>
